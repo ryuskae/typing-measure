@@ -15,8 +15,9 @@ function doPost(e) {
     const last = sh.getLastRow();
     if (last > 1) {
       const n = Math.min(50, last - 1);
-      const seen = sh.getRange(last - n + 1, 1, n, 1).getDisplayValues().map(r => r[0]);
-      if (seen.indexOf(String(d.row[0])) >= 0) return out({ ok: true, dup: true });
+      const key = v => String(v).split(/\D+/).filter(x => x).map(Number).join('-');
+      const seen = sh.getRange(last - n + 1, 1, n, 1).getDisplayValues().map(r => key(r[0]));
+      if (seen.indexOf(key(d.row[0])) >= 0) return out({ ok: true, dup: true });
     }
     sh.appendRow(d.row);
     if (d.raw) {

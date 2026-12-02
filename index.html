@@ -38,6 +38,8 @@ input[type=text],input[type=url],input[type=number]{font:16px "Noto Sans KR";pad
 .live{font-size:15px;color:var(--mute)}
 .target{font-size:clamp(20px,2.4vw,26px);line-height:1.8;margin:0 0 10px;min-height:1.8em;word-break:keep-all}
 .target span{color:var(--mute)}.target .d{color:var(--ink)}.target .c{color:var(--ink);box-shadow:inset 0 -3px var(--blue)}.target .x{color:#fff;background:var(--org);border-radius:3px}
+.cd{font:600 clamp(40px,6vw,64px)/1.1 "Space Grotesk","Noto Sans KR",sans-serif;text-align:center;padding:10px 0 6px;color:var(--blue)}
+.cd small{display:block;font:500 18px "Noto Sans KR";color:var(--mute);margin-top:4px}
 .seq{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
 .seq b{font:500 26px "Noto Sans KR";width:46px;height:52px;display:grid;place-items:center;border-radius:8px;background:var(--key);border:1px solid var(--line)}
 .seq b.c{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -130,6 +132,7 @@ th{color:var(--mute);font-weight:500}
         <div class="stage" id="stage">
           <div class="bar"><button class="btn" id="go" type="button">측정 시작</button><span class="live" id="live"></span></div>
           <p class="target" id="target"></p>
+          <div class="cd" id="cd" hidden></div>
           <div class="seq" id="seq" hidden></div>
           <textarea id="inp" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="시작을 누른 뒤 여기에 입력합니다" disabled></textarea>
           <div class="kb" id="kb"></div>
@@ -227,6 +230,13 @@ const MET={ctx:null,on:false,tempo:120,next:0,timer:null,beats:0,
     const when=(this.next-this.ctx.currentTime)*1000;setTimeout(()=>{const b=$('beat');if(b){b.classList.add('on');setTimeout(()=>b.classList.remove('on'),80)}},Math.max(0,when));this.beats++;this.next+=60/this.tempo}},
   stop(){this.on=false;clearInterval(this.timer)}};
 
+function beep(f){try{MET.ctx=MET.ctx||new (window.AudioContext||window.webkitAudioContext)();const c=MET.ctx,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.2)}catch(e){}}
+// 시작 전과 손을 바꿀 때 3초 카운트다운 (그동안 입력은 기록하지 않음)
+function countdown(label,then){const cd=$('cd'),seq=$('seq');seq.hidden=true;cd.hidden=false;let n=3;
+  const tick=()=>{if(!RUN){cd.hidden=true;return}if(n===0){cd.hidden=true;seq.hidden=false;beep(1500);then();return}
+    cd.innerHTML=`${n}<small>${label}</small>`;beep(700);n--;RUN.cdT=setTimeout(tick,1000)};tick()}
+function prep(){inp.value='';inp.disabled=false;inp.focus()}
+
 // ---------- 입력 엔진: 글자 변화를 자모 단위로 풀어 키 하나하나를 기록 ----------
 const E={on:false,base:0,cyc:null,ph:0,del:false,target:[],loose:false,strict:false,prev:[],ev:[],kd:[],downs:{},bs:0,keySig:false,onKey:null,onDone:null,t0:0};
 const inp=$('inp');
@@ -267,7 +277,7 @@ function clean(ev,target){const first={},bad=new Set();ev.forEach(e=>{if(e.ok&&f
 let VIEW='scale',RUN=null;
 const val=n=>(document.querySelector(`input[name=${n}]:checked`)||{}).value;
 const S={url:store.get('url',''),tempo:store.get('tempo',240),dev:store.get('dev','블루투스 키보드')};
-const HOW={scale:'메트로놈 소리에 맞춰 오른손 ㅓㅏㅣㅏ(검지·중지·약지·중지)와 왼손 ㄹㅇㄴㅇ을 번갈아 네 번 칩니다. 틀려도 멈추거나 지우지 말고 박자를 이어 가세요. 연습하기 전에 측정해야 연습 직후의 변화가 섞이지 않습니다.',
+const HOW={scale:'오른손 ㅓㅏㅣㅏ(검지·중지·약지·중지)와 왼손 ㄹㅇㄴㅇ을 24타씩 번갈아 네 번 칩니다. 매번 3초 카운트다운이 끝나면 메트로놈이 시작되고, 그 박자에 맞춰 치면 됩니다. 틀려도 멈추거나 지우지 말고 박자를 이어 가세요. 연습하기 전에 측정해야 연습 직후의 변화가 섞이지 않습니다.',
 prac:'정한 템포에서 같은 패턴을 반복합니다. 자동 속도 조절을 켜면 고르게 치는 동안 템포가 조금씩 오르고, 간격이 흐트러지거나 틀리면 10% 내려갑니다. 증상이 나오지 않는 속도를 유지하는 것이 목적입니다.',
 sent:'문단을 그대로 칩니다. 틀린 글자는 지우고 고쳐야 다음으로 넘어갈 수 있습니다. 매일 같은 문단을 비슷한 시간대에 치면 비교가 정확해집니다.'};
 function show(v){VIEW=v;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
@@ -295,47 +305,48 @@ function drawSeq(hand,pos){const pat=[...PAT[hand]];let h='';for(let i=0;i<10;i+
 // ---------- 실행 ----------
 $('go').onclick=()=>{if(RUN){abort();return}
   if(VIEW==='scale')runScale();else if(VIEW==='prac')runPrac();else runSent()};
-function abort(){engStop();MET.stop();RUN=null;$('stage').classList.remove('on');show(VIEW);toast('중단했습니다. 기록은 저장하지 않았습니다.')}
+function abort(){clearTimeout(RUN&&RUN.cdT);$('cd').hidden=true;engStop();MET.stop();RUN=null;$('stage').classList.remove('on');show(VIEW);toast('중단했습니다. 기록은 저장하지 않았습니다.')}
 function begin(){$('stage').classList.add('on');$('go').textContent='중단'}
 function meta(){return{ts:stamp(),dev:S.dev,cond:val('cond'),temp:val('temp'),note:$('note').value.trim()}}
 const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`};
 
-function runScale(){RUN={kind:'scale',trial:0,res:[],m:meta()};begin();MET.start(S.tempo);nextTrial()}
+function runScale(){RUN={kind:'scale',trial:0,res:[],m:meta()};begin();prep();MET.ctx=MET.ctx||new (window.AudioContext||window.webkitAudioContext)();MET.ctx.resume();scaleCount()}
+function scaleCount(){const h=SCALE_TRIALS[RUN.trial];drawSeq(h,0);$('live').innerHTML=`${RUN.trial+1}/4회 · <b>${h==='R'?'오른손':'왼손'}</b> 준비`;countdown(`${h==='R'?'오른손':'왼손'} ${[...PAT[h]].join(' ')}`,()=>{MET.start(S.tempo);nextTrial()})}
 function nextTrial(){const R=RUN,hand=SCALE_TRIALS[R.trial],pat=[...PAT[hand]];const tg=Array.from({length:SCALE_LEN},(_,i)=>({j:pat[i%4],code:JK[pat[i%4]]}));
-  $('live').innerHTML=`<span class="beat" id="beat"></span>${S.tempo} 타/분 · ${R.trial+1}/4회 · <b>${hand==='R'?'오른손':'왼손'}</b>`;
+  const lv=n=>{$('live').innerHTML=`<span class="beat" id="beat"></span>${S.tempo} 타/분 · ${R.trial+1}/4회 · <b>${hand==='R'?'오른손':'왼손'}</b> · 남은 <b class="num" style="color:${n<=4?'var(--org)':'inherit'}">${n}</b>타`};lv(SCALE_LEN);
   drawSeq(hand,0);
-  engStart(tg,{loose:true,cyc:pat,keep:R.trial>0,onKey:()=>drawSeq(hand,E.ph),onDone:()=>{R.res.push({hand,tg,ev:E.ev.slice(),keySig:E.keySig});R.trial++;
-    if(R.trial<SCALE_TRIALS.length){toast(`${SCALE_TRIALS[R.trial]==='R'?'오른손':'왼손'}으로 바꿔 주세요`);setTimeout(nextTrial,1200)}else finishScale()}})}
+  engStart(tg,{loose:true,cyc:pat,keep:true,onKey:(ev,cur)=>{drawSeq(hand,E.ph);lv(Math.max(0,SCALE_LEN-cur.length))},onDone:()=>{MET.stop();R.res.push({hand,tg,ev:E.ev.slice(),keySig:E.keySig});R.trial++;
+    if(R.trial<SCALE_TRIALS.length)scaleCount();else finishScale()}})}
 function finishScale(){engStop();MET.stop();const R=RUN;RUN=null;$('stage').classList.remove('on');
-  const by={R:[],L:[]},holds={R:[],L:[]},err={R:0,L:0},ff={};
-  R.res.forEach(t=>{cleanSeq(t.ev).forEach(c=>{by[t.hand].push(c.d);(ff[c.f]=ff[c.f]||[]).push(c.d);if(c.hold!=null&&c.hold<1000)holds[t.hand].push(c.hold)});err[t.hand]+=t.ev.filter(e=>!e.ok).length});
-  const r={...R.m,kind:'scale',tempo:S.tempo,sdR:sd(by.R),sdL:sd(by.L),cvR:cv(by.R),cvL:cv(by.L),mR:mean(by.R),mL:mean(by.L),hR:mean(holds.R),hL:mean(holds.L),hsR:sd(holds.R),hsL:sd(holds.L),eR:err.R,eL:err.L,ff:Object.fromEntries(['R2','R3','R4','L2','L3','L4'].map(f=>[f,sd(ff[f]||[])]))};
+  const by={R:[],L:[]},holds={R:[],L:[]},err={R:0,L:0},gap={R:0,L:0},ff={},beat=60000/S.tempo;
+  R.res.forEach(t=>{cleanSeq(t.ev).forEach(c=>{if(c.d>beat*2){gap[t.hand]++;return}by[t.hand].push(c.d);(ff[c.f]=ff[c.f]||[]).push(c.d);if(c.hold!=null&&c.hold<1000)holds[t.hand].push(c.hold)});err[t.hand]+=t.ev.filter(e=>!e.ok).length});
+  const r={...R.m,kind:'scale',tempo:S.tempo,sdR:sd(by.R),sdL:sd(by.L),cvR:cv(by.R),cvL:cv(by.L),mR:mean(by.R),mL:mean(by.L),hR:mean(holds.R),hL:mean(holds.L),hsR:sd(holds.R),hsL:sd(holds.L),eR:err.R,eL:err.L,gR:gap.R,gL:gap.L,ff:Object.fromEntries(['R2','R3','R4','L2','L3','L4'].map(f=>[f,sd(ff[f]||[])]))};
   r.sdRatio=ratio(r.sdR,r.sdL);
-  const row=[r.ts,r.dev,r.cond,r.temp,r.note,r.tempo,f1(r.sdR,1),f1(r.sdL,1),f1(r.sdRatio,3),f1(r.cvR,1),f1(r.cvL,1),f1(r.mR,1),f1(r.mL,1),f1(r.hR,1),f1(r.hL,1),f1(r.hsR,1),f1(r.hsL,1),r.eR,r.eL,...['R2','R3','R4','L2','L3','L4'].map(f=>f1(r.ff[f],1))].map(v=>v==='–'?'':v);
+  const row=[r.ts,r.dev,r.cond,r.temp,r.note,r.tempo,f1(r.sdR,1),f1(r.sdL,1),f1(r.sdRatio,3),f1(r.cvR,1),f1(r.cvL,1),f1(r.mR,1),f1(r.mL,1),f1(r.hR,1),f1(r.hL,1),f1(r.hsR,1),f1(r.hsL,1),r.eR,r.eL,...['R2','R3','R4','L2','L3','L4'].map(f=>f1(r.ff[f],1)),r.gR,r.gL].map(v=>v==='–'?'':v);
   send({kind:'scale',row,raw:R.res.map(t=>({hand:t.hand,ev:t.ev.map(e=>[e.t,e.p,e.u,e.ok?1:0,e.hold])}))});
   readScale(r);show('scale')}
 function readScale(r){const hot=r.sdRatio>1.2;
   $('readout').innerHTML=`<h2>스케일 측정 결과 <span class="note">${esc(r.ts.slice(5,16))} · ${esc(r.cond)}</span></h2>
   <div class="figs"><div class="fig1 ${hot?'hot':''}"><b>${f1(r.sdRatio,2)}</b><span>간격SD비 (오른손/왼손)</span></div><div class="fig1"><b>${f1(r.tempo)}</b><span>템포 (타/분)</span></div>
-  <div class="fig1"><b>${f1(r.sdR,1)}<small style="font-size:16px"> ms</small></b><span>오른손 간격SD · 오타 ${r.eR}</span></div><div class="fig1"><b>${f1(r.sdL,1)}<small style="font-size:16px"> ms</small></b><span>왼손 간격SD · 오타 ${r.eL}</span></div></div>
+  <div class="fig1"><b>${f1(r.sdR,1)}<small style="font-size:16px"> ms</small></b><span>오른손 간격SD · 오타 ${r.eR} · 끊김 ${r.gR}</span></div><div class="fig1"><b>${f1(r.sdL,1)}<small style="font-size:16px"> ms</small></b><span>왼손 간격SD · 오타 ${r.eL} · 끊김 ${r.gL}</span></div></div>
   ${bars([['검지','L2','R2'],['중지','L3','R3'],['약지','L4','R4']],f=>r.ff[f],v=>f1(v,1)+'ms')}
-  <p class="note">막대는 그 손가락으로 넘어가는 간격의 표준편차이고, 길수록 박자가 고르지 않다는 뜻입니다. 키를 누르고 있던 시간은 오른손 ${f1(r.hR)}ms, 왼손 ${f1(r.hL)}ms입니다${r.hR==null?' (화면 키보드에서는 잴 수 없습니다)':''}.</p>`}
+  <p class="note">막대는 그 손가락으로 넘어가는 간격의 표준편차이고, 길수록 박자가 고르지 않다는 뜻입니다. 두 박 넘게 끊긴 간격은 계산에서 빼고 끊김으로 따로 셉니다. 키를 누르고 있던 시간은 오른손 ${f1(r.hR)}ms, 왼손 ${f1(r.hL)}ms입니다${r.hR==null?' (화면 키보드에서는 잴 수 없습니다)':''}.</p>`}
 function bars(list,get,lab){const mx=Math.max(...list.flatMap(([, l,rr])=>[get(l)||0,get(rr)||0]),1);const w=v=>v?Math.max(4,v/mx*55):0;
   return `<div class="fly"><span class="h">손가락</span><span class="h" style="text-align:right">왼손</span><span class="h">오른손</span>${list.map(([n,l,rr])=>`<span>${n}</span><div class="l"><em class="num">${get(l)==null?'–':lab(get(l))}</em><i style="width:${w(get(l))}%"></i></div><div class="r"><i style="width:${w(get(rr))}%"></i><em class="num">${get(rr)==null?'–':lab(get(rr))}</em></div>`).join('')}</div>`}
 
 // 연습
 function runPrac(){const hand=val('hand'),pat=[...PAT[hand]],t0=Math.max(40,Math.min(480,+$('ptempo').value||120));
   const tg=Array.from({length:1600},(_,i)=>({j:pat[i%4],code:JK[pat[i%4]]}));
-  RUN={kind:'prac',hand,tempo:t0,start:t0,best:null,stable:0,unstable:0,cool:0,win:[],m:meta(),t:Date.now()};begin();MET.start(t0);
+  RUN={kind:'prac',hand,tempo:t0,start:t0,best:null,stable:0,unstable:0,cool:0,win:[],m:meta(),t:Date.now()};begin();prep();MET.ctx=MET.ctx||new (window.AudioContext||window.webkitAudioContext)();MET.ctx.resume();
   const auto=$('auto').checked;let lastOk=null;
-  const upd=()=>{$('live').innerHTML=`<span class="beat" id="beat"></span><b class="num">${RUN.tempo}</b> 타/분 · 최고 안정 ${RUN.best??'–'} · 흔들림 ${RUN.unstable}회 · <span class="num">${Math.round((Date.now()-RUN.t)/1000)}</span>초`};upd();RUN.ui=setInterval(()=>RUN&&upd(),1000);
-  engStart(tg,{loose:true,cyc:pat,onKey:(ev,cur)=>{drawSeq(hand,E.ph);if(!ev||!RUN)return;const R=RUN,beat=60000/R.tempo;let bad=!ev.ok;
+  const upd=()=>{if(!RUN)return;$('live').innerHTML=`<span class="beat" id="beat"></span><b class="num">${RUN.tempo}</b> 타/분 · 최고 안정 ${RUN.best??'–'} · 흔들림 ${RUN.unstable}회 · <span class="num">${Math.round((Date.now()-RUN.t)/1000)}</span>초`};upd();RUN.ui=setInterval(()=>RUN&&upd(),1000);
+  const go=()=>{RUN.t=Date.now();MET.start(RUN.tempo);engStart(tg,{loose:true,cyc:pat,keep:true,onKey:(ev,cur)=>{drawSeq(hand,E.ph);if(!ev||!RUN)return;const R=RUN,beat=60000/R.tempo;let bad=!ev.ok;
     if(ev.ok&&lastOk&&lastOk.p===ev.p-1&&!ev.del){const d=ev.t-lastOk.t;R.win.push(d);if(R.win.length>8)R.win.shift();if(Math.abs(d-beat)>beat*.4)bad=true;if(R.win.length===8&&sd(R.win)>beat*.15)bad=true}
     if(ev.ok)lastOk=ev;
     if(bad&&R.cool<=0){R.unstable++;R.stable=0;R.win=[];R.cool=8;if(auto){R.tempo=Math.max(40,Math.round(R.tempo*.9));MET.tempo=R.tempo}}
     else if(!bad){R.cool--;R.stable++;if(R.stable>=32){R.best=Math.max(R.best||0,R.tempo);R.stable=0;if(auto){R.tempo=Math.round(R.tempo*1.04);MET.tempo=R.tempo}}}
-    upd()},onDone:finishPrac});
-  $('go').textContent='연습 끝내기';$('go').onclick=()=>{if(RUN&&RUN.kind==='prac')finishPrac();else if(RUN)abort();else $('go').onclick=null};}
+    upd()},onDone:finishPrac})};countdown(`${hand==='R'?'오른손':'왼손'} ${pat.join(' ')}`,go);
+  $('go').textContent='연습 끝내기';$('go').onclick=()=>{if(RUN&&RUN.kind==='prac'&&E.ev.length)finishPrac();else if(RUN&&RUN.kind==='prac'){abort();$('go').onclick=goDefault}else if(RUN)abort();else $('go').onclick=null};}
 function finishPrac(){engStop();MET.stop();const R=RUN;if(!R)return;RUN=null;clearInterval(R.ui);$('stage').classList.remove('on');$('go').onclick=goDefault;
   const secs=Math.round((Date.now()-R.t)/1000),n=E.ev.length;
   if(n<16){toast('너무 짧아서 기록하지 않았습니다.');show('prac');return}
