@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>타이핑 손가락 측정</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0e18);--ink:light-dark(#10131c,#e8ebf5);--mute:light-dark(#5b6275,#9aa2b8);--line:light-dark(#dde2ee,#283047);--pale:light-dark(#eef2ff,#141a2e);--key:light-dark(#f6f7fb,#151a29);--blue:light-dark(#1240e0,#7b95ff);--org:light-dark(#c95a00,#ff9b45)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--blue);color:#fff;padding-top:calc(env(safe-area-inset-top) + 14px)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 20px}
+h1{font:600 clamp(24px,3vw,34px)/1.1 "Space Grotesk","Noto Sans KR",sans-serif;letter-spacing:-.02em;margin:0 0 12px}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav button{font:500 15px "Noto Sans KR";color:#fff;background:transparent;border:0;padding:10px 14px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;opacity:.8}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+main{padding-block:20px 40px}
+h2{font:700 19px/1.3 "Noto Sans KR";margin:0 0 10px}
+.num{font-family:"Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.note{font-size:14px;font-weight:400;color:var(--mute);margin:8px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:12px}
+.opts fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.opts legend{font-size:13px;color:var(--mute);padding:0;margin-bottom:3px;width:100%}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;cursor:pointer;background:var(--bg)}
+.chip input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=text],input[type=url],input[type=number]{font:16px "Noto Sans KR";padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.stage{border:1px solid var(--line);border-radius:12px;background:var(--pale);padding:16px}
+.stage.on{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 30%,transparent)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.btn{font:600 16px "Noto Sans KR";padding:10px 20px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.live{font-size:15px;color:var(--mute)}
+.target{font-size:clamp(20px,2.4vw,26px);line-height:1.8;margin:0 0 10px;min-height:1.8em;word-break:keep-all}
+.target span{color:var(--mute)}.target .d{color:var(--ink)}.target .c{color:var(--ink);box-shadow:inset 0 -3px var(--blue)}.target .x{color:#fff;background:var(--org);border-radius:3px}
+.seq{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.seq b{font:500 26px "Noto Sans KR";width:46px;height:52px;display:grid;place-items:center;border-radius:8px;background:var(--key);border:1px solid var(--line)}
+.seq b.c{background:var(--blue);color:#fff;border-color:var(--blue)}
+.seq b.x{background:var(--org);color:#fff}
+textarea{width:100%;font:20px/1.5 "Noto Sans KR";padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:none;height:56px}
+.beat{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--line);vertical-align:-2px;margin-right:6px}
+.beat.on{background:var(--blue)}
+.kb{display:grid;gap:4px;margin-top:12px}
+.row{display:flex;gap:4px}
+.row:nth-child(2){padding-left:2.6%}.row:nth-child(3){padding-left:6.4%}.row:nth-child(4){justify-content:center}
+.key{flex:1;height:44px;border:1px solid var(--line);border-radius:6px;background:var(--key);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-size:16px;line-height:1.1;overflow:hidden}
+.key small{font:500 12px "Space Grotesk",sans-serif;color:var(--mute)}
+.key::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--f)}
+.key.sp{flex:0 0 46%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.fig1{border-top:2px solid var(--ink);padding-top:6px}
+.fig1 b{display:block;font:600 clamp(26px,3vw,34px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.fig1 span{font-size:14px;color:var(--mute)}
+.fig1.hot b{color:var(--org)}
+.fly{display:grid;grid-template-columns:3.6em minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;font-size:14px}
+.fly .h{color:var(--mute);font-size:13px}
+.fly .l,.fly .r{display:flex;align-items:center;gap:6px;height:22px}
+.fly .l{justify-content:flex-end}
+.fly .l i{background:var(--blue)}.fly .r i{background:var(--org)}
+.fly i{display:block;height:14px;border-radius:2px}
+.fly em{font-style:normal;white-space:nowrap}
+.empty{color:var(--mute);font-size:15px;padding:16px;border:1px dashed var(--line);border-radius:10px}
+.chart{position:relative;height:180px}.chart:has(.empty){height:auto}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-bottom:20px}
+@media(max-width:900px){.charts{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--mute);font-weight:500}
+.set{display:grid;gap:14px;max-width:640px}
+.set label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.set input{width:100%}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="pad"><div class="wrap">
+  <h1>타이핑 손가락 측정</h1>
+  <nav role="tablist" id="tabs">
+    <button role="tab" data-v="scale" aria-selected="true">스케일 측정</button>
+    <button role="tab" data-v="prac">스케일 연습</button>
+    <button role="tab" data-v="sent">문장 측정</button>
+    <button role="tab" data-v="hist">기록</button>
+    <button role="tab" data-v="set">설정</button>
+  </nav>
+</div></header>
+
+<main class="pad"><div class="wrap">
+  <section id="v-run">
+    <div class="grid">
+      <div>
+        <form class="opts" id="meta" onsubmit="return false">
+          <fieldset id="f-cond"><legend>측정 전 조건</legend>
+            <label class="chip"><input type="radio" name="cond" value="없음" checked><span>없음</span></label>
+            <label class="chip"><input type="radio" name="cond" value="흉근 마사지"><span>흉근 마사지</span></label>
+            <label class="chip"><input type="radio" name="cond" value="허벅지 마사지"><span>허벅지 마사지</span></label>
+            <label class="chip"><input type="radio" name="cond" value="기타 연습 직후"><span>기타 연습 직후</span></label>
+          </fieldset>
+          <fieldset id="f-temp"><legend>손 온도</legend>
+            <label class="chip"><input type="radio" name="temp" value="차가움"><span>차가움</span></label>
+            <label class="chip"><input type="radio" name="temp" value="보통" checked><span>보통</span></label>
+            <label class="chip"><input type="radio" name="temp" value="따뜻함"><span>따뜻함</span></label>
+          </fieldset>
+          <fieldset id="f-set" hidden><legend>문단</legend>
+            <label class="chip"><input type="radio" name="set" value="A" checked><span>A</span></label>
+            <label class="chip"><input type="radio" name="set" value="B"><span>B</span></label>
+            <label class="chip"><input type="radio" name="set" value="C"><span>C</span></label>
+          </fieldset>
+          <fieldset id="f-hand" hidden><legend>연습할 손</legend>
+            <label class="chip"><input type="radio" name="hand" value="R" checked><span>오른손</span></label>
+            <label class="chip"><input type="radio" name="hand" value="L"><span>왼손</span></label>
+          </fieldset>
+          <fieldset id="f-tempo" hidden><legend>시작 템포 (타/분)</legend>
+            <input type="number" id="ptempo" min="40" max="480" step="10" value="120" style="width:90px">
+            <label class="chip"><input type="checkbox" id="auto" checked><span>자동 속도 조절</span></label>
+          </fieldset>
+          <fieldset><legend>메모</legend><input type="text" id="note" maxlength="80" placeholder="예: 아침 기상 직후" style="width:min(100%,240px)"></fieldset>
+        </form>
+        <div class="stage" id="stage">
+          <div class="bar"><button class="btn" id="go" type="button">측정 시작</button><span class="live" id="live"></span></div>
+          <p class="target" id="target"></p>
+          <div class="seq" id="seq" hidden></div>
+          <textarea id="inp" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="시작을 누른 뒤 여기에 입력합니다" disabled></textarea>
+          <div class="kb" id="kb"></div>
+          <div class="legend" id="leg"></div>
+        </div>
+        <p class="note" id="howto"></p>
+      </div>
+      <aside id="readout"><h2>결과</h2><div class="empty">측정을 마치면 결과가 여기에 나타납니다.</div></aside>
+    </div>
+  </section>
+
+  <section id="v-hist" hidden>
+    <div class="bar"><h2 style="margin:0">날짜별 기록</h2><button class="btn ghost" id="reload" type="button">시트에서 다시 불러오기</button><span class="live" id="hstat"></span></div>
+    <div class="charts">
+      <div><p class="note" style="margin:0 0 4px">스케일 간격SD비 (오른손/왼손, 1.0 = 같음)</p><div class="chart" id="c1"></div></div>
+      <div><p class="note" style="margin:0 0 4px">문장 오른손 약지 지연비</p><div class="chart" id="c2"></div></div>
+      <div><p class="note" style="margin:0 0 4px">연습 최고 안정 템포 (타/분)</p><div class="chart" id="c3"></div></div>
+    </div>
+    <h2>최근 스케일 측정</h2>
+    <div class="scroll"><table><thead><tr><th>측정시각</th><th>조건</th><th>템포</th><th>오른손 SD</th><th>왼손 SD</th><th>SD비</th><th>오른손 오타</th><th>왼손 오타</th></tr></thead><tbody id="tb1"></tbody></table></div>
+  </section>
+
+  <section id="v-set" hidden>
+    <div class="set">
+      <h2>설정</h2>
+      <label>앱스 스크립트 웹 앱 주소<input type="url" id="s-url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <label>스케일 측정 템포 (타/분) — 한 번 정하면 바꾸지 마세요<input type="number" id="s-tempo" min="60" max="600" step="10" value="240"></label>
+      <fieldset class="opts" style="border:0;padding:0;margin:0"><legend>입력 장치</legend>
+        <label class="chip"><input type="radio" name="dev" value="블루투스 키보드" checked><span>블루투스 키보드</span></label>
+        <label class="chip"><input type="radio" name="dev" value="화면 키보드"><span>화면 키보드</span></label>
+      </fieldset>
+      <div class="bar"><button class="btn" id="s-save" type="button">저장하고 연결 확인</button><span class="live" id="s-stat"></span></div>
+      <p class="note">설정은 이 기기의 브라우저에만 저장됩니다. 다른 기기에서 쓸 때는 주소를 한 번 더 넣어 주세요. 시트에 보내지 못한 기록은 이 기기에 남아 있다가 다음 연결 때 함께 보내집니다.</p>
+      <p class="note">대기 중인 기록: <span id="s-q" class="num">0</span>건</p>
+    </div>
+  </section>
+</div></main>
+<div id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const f1=(v,d=0)=>v==null||!isFinite(v)?'–':(+v).toFixed(d);
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const sd=a=>{if(a.length<3)return null;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1))};
+const cv=a=>{const s=sd(a),m=mean(a);return s!=null&&m?s/m*100:null};
+const ratio=(a,b)=>a!=null&&b?a/b:null;
+const store={get(k,d){try{const v=localStorage.getItem('tm-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tm-'+k,JSON.stringify(v))}catch(e){}}};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)};
+
+// ---------- 자판과 손가락 배치 (석용 님 배치) ----------
+const FING={KeyQ:'L5',KeyW:'L4',KeyE:'L3',KeyR:'L2',KeyT:'L2',KeyY:'R2',KeyU:'R2',KeyI:'R3',KeyO:'R4',KeyP:'R5',
+KeyA:'L5',KeyS:'L4',KeyD:'L3',KeyF:'L2',KeyG:'L2',KeyH:'R2',KeyJ:'R2',KeyK:'R3',KeyL:'R4',Semicolon:'R5',
+KeyZ:'L5',KeyX:'L4',KeyC:'L3',KeyV:'L2',KeyB:'L2',KeyN:'R2',KeyM:'R3',Comma:'R4',Period:'R5',Slash:'R5',Space:'T'};
+const FN={L5:'소지',L4:'약지',L3:'중지',L2:'검지',R2:'검지',R3:'중지',R4:'약지',R5:'소지',T:'엄지'};
+const F8=['L5','L4','L3','L2','R2','R3','R4','R5'];
+const JK={'ㅂ':'KeyQ','ㅃ':'KeyQ','ㅈ':'KeyW','ㅉ':'KeyW','ㄷ':'KeyE','ㄸ':'KeyE','ㄱ':'KeyR','ㄲ':'KeyR','ㅅ':'KeyT','ㅆ':'KeyT','ㅛ':'KeyY','ㅕ':'KeyU','ㅑ':'KeyI','ㅐ':'KeyO','ㅒ':'KeyO','ㅔ':'KeyP','ㅖ':'KeyP',
+'ㅁ':'KeyA','ㄴ':'KeyS','ㅇ':'KeyD','ㄹ':'KeyF','ㅎ':'KeyG','ㅗ':'KeyH','ㅓ':'KeyJ','ㅏ':'KeyK','ㅣ':'KeyL','ㅋ':'KeyZ','ㅌ':'KeyX','ㅊ':'KeyC','ㅍ':'KeyV','ㅠ':'KeyB','ㅜ':'KeyN','ㅡ':'KeyM',
+' ':'Space',',':'Comma','.':'Period',';':'Semicolon','/':'Slash'};
+const ROWS=[['KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP'],['KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK','KeyL','Semicolon'],['KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM','Comma','Period','Slash']];
+const LAB={};for(const j in JK)if(!LAB[JK[j]]&&!'ㅃㅉㄸㄲㅆㅒㅖ'.includes(j))LAB[JK[j]]=j===' '?'':j;
+const CHO=[...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'];
+const JUNG=['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅗㅏ','ㅗㅐ','ㅗㅣ','ㅛ','ㅜ','ㅜㅓ','ㅜㅔ','ㅜㅣ','ㅠ','ㅡ','ㅡㅣ','ㅣ'];
+const JONG=['','ㄱ','ㄲ','ㄱㅅ','ㄴ','ㄴㅈ','ㄴㅎ','ㄷ','ㄹ','ㄹㄱ','ㄹㅁ','ㄹㅂ','ㄹㅅ','ㄹㅌ','ㄹㅍ','ㄹㅎ','ㅁ','ㅂ','ㅂㅅ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const CMP={'ㄳ':'ㄱㅅ','ㄵ':'ㄴㅈ','ㄶ':'ㄴㅎ','ㄺ':'ㄹㄱ','ㄻ':'ㄹㅁ','ㄼ':'ㄹㅂ','ㄽ':'ㄹㅅ','ㄾ':'ㄹㅌ','ㄿ':'ㄹㅍ','ㅀ':'ㄹㅎ','ㅄ':'ㅂㅅ','ㅘ':'ㅗㅏ','ㅙ':'ㅗㅐ','ㅚ':'ㅗㅣ','ㅝ':'ㅜㅓ','ㅞ':'ㅜㅔ','ㅟ':'ㅜㅣ','ㅢ':'ㅡㅣ'};
+const LOOSE={'ㅐ':'ㅏㅣ','ㅔ':'ㅓㅣ'}; // 스케일에서 입력기가 모음을 합쳐 버릴 때 되돌림
+function D(s,loose){const o=[];for(const ch of s){const c=ch.codePointAt(0);
+  if(c>=0xAC00&&c<=0xD7A3){const n=c-0xAC00;o.push(CHO[n/588|0],...JUNG[(n%588)/28|0],...JONG[n%28])}
+  else if(CMP[ch])o.push(...CMP[ch]);else if(loose&&LOOSE[ch])o.push(...LOOSE[ch]);else if(ch!=='\n')o.push(ch)}return o}
+const units=text=>{const o=[];[...text].forEach((ch,ci)=>D(ch).forEach(j=>o.push({j,code:JK[j],ci})));return o};
+
+const PASS={A:'아침 햇살이 창가에 비치면 나는 기타를 꺼내 줄을 고르고, 천천히 아르페지오를 연습한다. 손가락이 가볍게 움직이는 날에는 작은 소리 하나에도 마음이 차분해진다.',
+B:'바람이 부는 저녁에 강가를 따라 걷다가 오래된 다리 위에서 잠시 멈추었다. 물결 위로 떨어지는 빛이 마치 악보의 음표처럼 반짝였다.',
+C:'새로 산 책을 펼쳐 첫 장을 읽으니, 낯선 이야기 속에서도 익숙한 냄새가 났다. 차 한 잔을 곁에 두고 마지막 쪽까지 쉬지 않고 읽었다.'};
+const PAT={R:'ㅓㅏㅣㅏ',L:'ㄹㅇㄴㅇ'}; // 검지-중지-약지-중지, 양손 대칭
+const SCALE_TRIALS=['R','L','R','L'],SCALE_LEN=24;
+
+// ---------- 화면 키보드 그림 ----------
+const tint=f=>f==='T'?'var(--line)':`color-mix(in srgb,var(--${f[0]==='L'?'blue':'org'}) ${({5:70,4:50,3:34,2:20})[f[1]]}%,transparent)`;
+$('kb').innerHTML=ROWS.map(r=>`<div class="row">${r.map(c=>`<div class="key" id="k-${c}" style="--f:${tint(FING[c])}">${esc(LAB[c]||'')}<small></small></div>`).join('')}</div>`).join('')+`<div class="row"><div class="key sp" id="k-Space" style="--f:${tint('T')}">스페이스<small></small></div></div>`;
+const KEYS={};document.querySelectorAll('.key').forEach(el=>KEYS[el.id.slice(2)]=el);
+function legend(){$('leg').innerHTML=['L5','L4','L3','L2','R2','R3','R4','R5'].map(f=>`<span><i style="background:${tint(f)}"></i>${f[0]==='L'?'왼손':'오른손'} ${FN[f]}</span>`).join('')}
+function plain(){for(const c in KEYS){KEYS[c].style.background='';KEYS[c].style.color='';KEYS[c].querySelector('small').textContent=''}}
+function mark(code){plain();if(code&&KEYS[code]){KEYS[code].style.background='var(--blue)';KEYS[code].style.color='#fff'}}
+function heat(km){plain();const v=Object.values(km);if(!v.length)return;const lo=Math.min(...v),hi=Math.max(...v);
+  for(const c in km){const el=KEYS[c];if(!el)continue;const p=hi>lo?(km[c]-lo)/(hi-lo):0;el.style.background=`color-mix(in srgb,var(--org) ${Math.round(8+p*62)}%,var(--key))`;el.querySelector('small').textContent=Math.round(km[c])}
+  $('leg').innerHTML='<span>키 아래 숫자는 그 키를 누르기까지 걸린 평균 시간(ms)이고, 진할수록 느립니다.</span>'}
+legend();
+
+// ---------- 메트로놈 ----------
+const MET={ctx:null,on:false,tempo:120,next:0,timer:null,beats:0,
+  start(t){this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)();this.ctx.resume();this.tempo=t;this.on=true;this.beats=0;this.next=this.ctx.currentTime+.15;clearInterval(this.timer);this.timer=setInterval(()=>this.tick(),25)},
+  tick(){if(!this.on)return;while(this.next<this.ctx.currentTime+.12){const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.frequency.value=this.beats%4===0?1500:1000;g.gain.setValueAtTime(.0001,this.next);g.gain.exponentialRampToValueAtTime(.4,this.next+.002);g.gain.exponentialRampToValueAtTime(.0001,this.next+.04);o.connect(g).connect(this.ctx.destination);o.start(this.next);o.stop(this.next+.05);
+    const when=(this.next-this.ctx.currentTime)*1000;setTimeout(()=>{const b=$('beat');if(b){b.classList.add('on');setTimeout(()=>b.classList.remove('on'),80)}},Math.max(0,when));this.beats++;this.next+=60/this.tempo}},
+  stop(){this.on=false;clearInterval(this.timer)}};
+
+// ---------- 입력 엔진: 글자 변화를 자모 단위로 풀어 키 하나하나를 기록 ----------
+const E={on:false,base:0,cyc:null,ph:0,del:false,target:[],loose:false,strict:false,prev:[],ev:[],kd:[],downs:{},bs:0,keySig:false,onKey:null,onDone:null,t0:0};
+const inp=$('inp');
+function engStart(target,o){if(!o.keep){inp.value=''}
+  Object.assign(E,{on:true,target,cyc:o.cyc||null,ph:0,hist:[],del:false,loose:!!o.loose,strict:!!o.strict,base:D(inp.value,!!o.loose).length,prev:[],ev:[],kd:[],downs:{},bs:0,keySig:false,onKey:o.onKey,onDone:o.onDone,t0:performance.now()});
+  inp.disabled=false;inp.focus()}
+function engStop(){E.on=false;inp.disabled=true;inp.blur()}
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();return}if(!E.on)return;
+  if(e.code&&FING[e.code]&&!e.repeat){const r={t:performance.now(),code:e.code,ev:null,used:false};E.kd.push(r);E.downs[e.code]=r;E.keySig=true}});
+inp.addEventListener('keyup',e=>{const r=E.downs[e.code];if(r){const h=performance.now()-r.t;r.hold=h;if(r.ev)r.ev.hold=h;delete E.downs[e.code]}});
+inp.addEventListener('paste',e=>e.preventDefault());
+inp.addEventListener('input',()=>{if(!E.on)return;const now=performance.now();
+  const cur=D(inp.value,E.loose).slice(E.base);let k=0;const P=E.prev;while(k<P.length&&k<cur.length&&P[k]===cur[k])k++;
+  if(P.length>k){E.bs+=P.length-k;E.del=true;if(E.cyc){E.ph=Math.max(0,E.ph-(P.length-k));E.hist.splice(-(P.length-k))}}
+  for(let p=k;p<cur.length;p++){
+    let kd=null;for(let i=E.kd.length-1;i>=0;i--){const r=E.kd[i];if(now-r.t>250)break;if(!r.used){kd=r}}
+    if(kd){kd.used=true}
+    let x,ok;
+    if(E.cyc){const c=E.cyc,n=c.length;x=c[E.ph%n];ok=cur[p]===x;E.ph++;E.hist.push(cur[p]);
+      // 마지막 세 키가 패턴의 한 자리와만 맞으면 그 자리로 다시 맞춤 (빠뜨리거나 더 친 키가 있어도 박자 위치를 되찾음)
+      const h=E.hist.slice(-3);if(h.length===3){const m=[];for(let f=0;f<n;f++)if(h.every((u,i)=>u===c[(f+i)%n]))m.push(f);if(m.length===1)E.ph=E.ph-E.ph%n+(m[0]+3)%n}}
+    else{const tg=E.target[p];x=tg?tg.j:'';ok=!!tg&&cur[p]===x&&(!E.strict||cur.slice(0,p).every((u,i)=>E.target[i]&&u===E.target[i].j))}
+    const ev={t:Math.round((kd?kd.t:now)-E.t0),p,u:cur[p],ok,x:JK[x]||'',del:E.del,code:kd?kd.code:(JK[cur[p]]||''),hold:kd&&kd.hold!=null?Math.round(kd.hold):null};E.del=false;
+    if(kd)kd.ev=ev;E.ev.push(ev);E.onKey&&E.onKey(ev,cur)}
+  E.prev=cur;inp.scrollTop=inp.scrollHeight;
+  const done=E.strict?cur.length===E.target.length&&cur.every((u,i)=>u===E.target[i].j):cur.length>=E.target.length;
+  if(done){E.on=false;setTimeout(()=>E.onDone&&E.onDone(),50)}
+  else if(k===cur.length&&E.onKey)E.onKey(null,cur)});
+
+// 스케일: 연달아 맞게 친 두 키 사이 간격 (사이에 지우기나 오타가 없을 때)
+function cleanSeq(ev){const out=[];for(let i=1;i<ev.length;i++){const a=ev[i-1],b=ev[i];if(a.ok&&b.ok&&!b.del){const d=b.t-a.t;if(d>30&&d<2000)out.push({d,f:FING[b.x],code:b.x,hold:b.hold})}}return out}
+// 문장: 이벤트 열에서 깨끗한 간격만 뽑기: 같은 위치를 처음 맞게 친 시각끼리, 사이에 오타가 없을 때
+function clean(ev,target){const first={},bad=new Set();ev.forEach(e=>{if(e.ok&&first[e.p]==null)first[e.p]=e;if(!e.ok)bad.add(e.p)});
+  const out=[];for(let p=1;p<target.length;p++){const a=first[p-1],b=first[p];if(a&&b&&!bad.has(p)&&!bad.has(p-1)&&b.t>a.t){const d=b.t-a.t;if(d>30&&d<2000)out.push({p,d,f:FING[target[p].code],code:target[p].code,hold:b.hold})}}
+  return out}
+
+// ---------- 화면 상태 ----------
+let VIEW='scale',RUN=null;
+const val=n=>(document.querySelector(`input[name=${n}]:checked`)||{}).value;
+const S={url:store.get('url',''),tempo:store.get('tempo',240),dev:store.get('dev','블루투스 키보드')};
+const HOW={scale:'메트로놈 소리에 맞춰 오른손 ㅓㅏㅣㅏ(검지·중지·약지·중지)와 왼손 ㄹㅇㄴㅇ을 번갈아 네 번 칩니다. 틀려도 멈추거나 지우지 말고 박자를 이어 가세요. 연습하기 전에 측정해야 연습 직후의 변화가 섞이지 않습니다.',
+prac:'정한 템포에서 같은 패턴을 반복합니다. 자동 속도 조절을 켜면 고르게 치는 동안 템포가 조금씩 오르고, 간격이 흐트러지거나 틀리면 10% 내려갑니다. 증상이 나오지 않는 속도를 유지하는 것이 목적입니다.',
+sent:'문단을 그대로 칩니다. 틀린 글자는 지우고 고쳐야 다음으로 넘어갈 수 있습니다. 매일 같은 문단을 비슷한 시간대에 치면 비교가 정확해집니다.'};
+function show(v){VIEW=v;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  $('v-run').hidden=!['scale','prac','sent'].includes(v);$('v-hist').hidden=v!=='hist';$('v-set').hidden=v!=='set';
+  $('f-set').hidden=v!=='sent';$('f-hand').hidden=v!=='prac';$('f-tempo').hidden=v!=='prac';$('f-cond').hidden=v==='prac';$('f-temp').hidden=v==='prac';
+  $('howto').textContent=HOW[v]||'';$('go').textContent=v==='prac'?'연습 시작':'측정 시작';
+  if(v==='hist')loadHist();if(v==='set')fillSet();
+  idle()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!RUN)show(b.dataset.v);else if(b&&RUN)toast('진행 중에는 바꿀 수 없습니다. 먼저 중단해 주세요.')});
+function idle(){if(!RUN)inp.value='';$('seq').hidden=VIEW==='sent';$('target').hidden=VIEW!=='sent';
+  if(VIEW==='sent')drawTarget(units(PASS[val('set')]),[]);else drawSeq(VIEW==='prac'?val('hand'):'R',0);
+  $('live').innerHTML=VIEW==='sent'?'':`<span class="beat" id="beat"></span>${VIEW==='scale'?S.tempo:$('ptempo').value} 타/분`;plain();legend()}
+document.querySelectorAll('input[name=set],input[name=hand]').forEach(r=>r.addEventListener('change',()=>{if(!RUN)idle()}));
+function drawTarget(tg,cur){const text=[...PASS[RUN?RUN.set:val('set')]];let bad=-1;
+  for(let i=0;i<cur.length;i++)if(!tg[i]||cur[i]!==tg[i].j){bad=i;break}
+  const rng={};tg.forEach((u,i)=>{const r=rng[u.ci]||(rng[u.ci]=[i,i]);r[1]=i});
+  const nx=bad<0?tg[cur.length]:tg[bad];
+  $('target').innerHTML=text.map((ch,ci)=>{const r=rng[ci];let c='';
+    if(r){if(bad>=0&&r[1]>=bad&&r[0]<cur.length)c='x';else if(r[1]<cur.length&&(bad<0||r[1]<bad))c='d';else if(nx&&nx.ci===ci)c='c'}
+    return `<span class="${c}">${esc(ch)}</span>`}).join('');
+  mark(bad<0&&nx?nx.code:null)}
+function drawSeq(hand,pos){const pat=[...PAT[hand]];let h='';for(let i=0;i<10;i++){const p=pos+i;h+=`<b class="${i===0?'c':''}">${pat[p%pat.length]}</b>`}
+  $('seq').innerHTML=h;mark(JK[pat[pos%pat.length]])}
+
+// ---------- 실행 ----------
+$('go').onclick=()=>{if(RUN){abort();return}
+  if(VIEW==='scale')runScale();else if(VIEW==='prac')runPrac();else runSent()};
+function abort(){engStop();MET.stop();RUN=null;$('stage').classList.remove('on');show(VIEW);toast('중단했습니다. 기록은 저장하지 않았습니다.')}
+function begin(){$('stage').classList.add('on');$('go').textContent='중단'}
+function meta(){return{ts:stamp(),dev:S.dev,cond:val('cond'),temp:val('temp'),note:$('note').value.trim()}}
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`};
+
+function runScale(){RUN={kind:'scale',trial:0,res:[],m:meta()};begin();MET.start(S.tempo);nextTrial()}
+function nextTrial(){const R=RUN,hand=SCALE_TRIALS[R.trial],pat=[...PAT[hand]];const tg=Array.from({length:SCALE_LEN},(_,i)=>({j:pat[i%4],code:JK[pat[i%4]]}));
+  $('live').innerHTML=`<span class="beat" id="beat"></span>${S.tempo} 타/분 · ${R.trial+1}/4회 · <b>${hand==='R'?'오른손':'왼손'}</b>`;
+  drawSeq(hand,0);
+  engStart(tg,{loose:true,cyc:pat,keep:R.trial>0,onKey:()=>drawSeq(hand,E.ph),onDone:()=>{R.res.push({hand,tg,ev:E.ev.slice(),keySig:E.keySig});R.trial++;
+    if(R.trial<SCALE_TRIALS.length){toast(`${SCALE_TRIALS[R.trial]==='R'?'오른손':'왼손'}으로 바꿔 주세요`);setTimeout(nextTrial,1200)}else finishScale()}})}
+function finishScale(){engStop();MET.stop();const R=RUN;RUN=null;$('stage').classList.remove('on');
+  const by={R:[],L:[]},holds={R:[],L:[]},err={R:0,L:0},ff={};
+  R.res.forEach(t=>{cleanSeq(t.ev).forEach(c=>{by[t.hand].push(c.d);(ff[c.f]=ff[c.f]||[]).push(c.d);if(c.hold!=null&&c.hold<1000)holds[t.hand].push(c.hold)});err[t.hand]+=t.ev.filter(e=>!e.ok).length});
+  const r={...R.m,kind:'scale',tempo:S.tempo,sdR:sd(by.R),sdL:sd(by.L),cvR:cv(by.R),cvL:cv(by.L),mR:mean(by.R),mL:mean(by.L),hR:mean(holds.R),hL:mean(holds.L),hsR:sd(holds.R),hsL:sd(holds.L),eR:err.R,eL:err.L,ff:Object.fromEntries(['R2','R3','R4','L2','L3','L4'].map(f=>[f,sd(ff[f]||[])]))};
+  r.sdRatio=ratio(r.sdR,r.sdL);
+  const row=[r.ts,r.dev,r.cond,r.temp,r.note,r.tempo,f1(r.sdR,1),f1(r.sdL,1),f1(r.sdRatio,3),f1(r.cvR,1),f1(r.cvL,1),f1(r.mR,1),f1(r.mL,1),f1(r.hR,1),f1(r.hL,1),f1(r.hsR,1),f1(r.hsL,1),r.eR,r.eL,...['R2','R3','R4','L2','L3','L4'].map(f=>f1(r.ff[f],1))].map(v=>v==='–'?'':v);
+  send({kind:'scale',row,raw:R.res.map(t=>({hand:t.hand,ev:t.ev.map(e=>[e.t,e.p,e.u,e.ok?1:0,e.hold])}))});
+  readScale(r);show('scale')}
+function readScale(r){const hot=r.sdRatio>1.2;
+  $('readout').innerHTML=`<h2>스케일 측정 결과 <span class="note">${esc(r.ts.slice(5,16))} · ${esc(r.cond)}</span></h2>
+  <div class="figs"><div class="fig1 ${hot?'hot':''}"><b>${f1(r.sdRatio,2)}</b><span>간격SD비 (오른손/왼손)</span></div><div class="fig1"><b>${f1(r.tempo)}</b><span>템포 (타/분)</span></div>
+  <div class="fig1"><b>${f1(r.sdR,1)}<small style="font-size:16px"> ms</small></b><span>오른손 간격SD · 오타 ${r.eR}</span></div><div class="fig1"><b>${f1(r.sdL,1)}<small style="font-size:16px"> ms</small></b><span>왼손 간격SD · 오타 ${r.eL}</span></div></div>
+  ${bars([['검지','L2','R2'],['중지','L3','R3'],['약지','L4','R4']],f=>r.ff[f],v=>f1(v,1)+'ms')}
+  <p class="note">막대는 그 손가락으로 넘어가는 간격의 표준편차이고, 길수록 박자가 고르지 않다는 뜻입니다. 키를 누르고 있던 시간은 오른손 ${f1(r.hR)}ms, 왼손 ${f1(r.hL)}ms입니다${r.hR==null?' (화면 키보드에서는 잴 수 없습니다)':''}.</p>`}
+function bars(list,get,lab){const mx=Math.max(...list.flatMap(([, l,rr])=>[get(l)||0,get(rr)||0]),1);const w=v=>v?Math.max(4,v/mx*55):0;
+  return `<div class="fly"><span class="h">손가락</span><span class="h" style="text-align:right">왼손</span><span class="h">오른손</span>${list.map(([n,l,rr])=>`<span>${n}</span><div class="l"><em class="num">${get(l)==null?'–':lab(get(l))}</em><i style="width:${w(get(l))}%"></i></div><div class="r"><i style="width:${w(get(rr))}%"></i><em class="num">${get(rr)==null?'–':lab(get(rr))}</em></div>`).join('')}</div>`}
+
+// 연습
+function runPrac(){const hand=val('hand'),pat=[...PAT[hand]],t0=Math.max(40,Math.min(480,+$('ptempo').value||120));
+  const tg=Array.from({length:1600},(_,i)=>({j:pat[i%4],code:JK[pat[i%4]]}));
+  RUN={kind:'prac',hand,tempo:t0,start:t0,best:null,stable:0,unstable:0,cool:0,win:[],m:meta(),t:Date.now()};begin();MET.start(t0);
+  const auto=$('auto').checked;let lastOk=null;
+  const upd=()=>{$('live').innerHTML=`<span class="beat" id="beat"></span><b class="num">${RUN.tempo}</b> 타/분 · 최고 안정 ${RUN.best??'–'} · 흔들림 ${RUN.unstable}회 · <span class="num">${Math.round((Date.now()-RUN.t)/1000)}</span>초`};upd();RUN.ui=setInterval(()=>RUN&&upd(),1000);
+  engStart(tg,{loose:true,cyc:pat,onKey:(ev,cur)=>{drawSeq(hand,E.ph);if(!ev||!RUN)return;const R=RUN,beat=60000/R.tempo;let bad=!ev.ok;
+    if(ev.ok&&lastOk&&lastOk.p===ev.p-1&&!ev.del){const d=ev.t-lastOk.t;R.win.push(d);if(R.win.length>8)R.win.shift();if(Math.abs(d-beat)>beat*.4)bad=true;if(R.win.length===8&&sd(R.win)>beat*.15)bad=true}
+    if(ev.ok)lastOk=ev;
+    if(bad&&R.cool<=0){R.unstable++;R.stable=0;R.win=[];R.cool=8;if(auto){R.tempo=Math.max(40,Math.round(R.tempo*.9));MET.tempo=R.tempo}}
+    else if(!bad){R.cool--;R.stable++;if(R.stable>=32){R.best=Math.max(R.best||0,R.tempo);R.stable=0;if(auto){R.tempo=Math.round(R.tempo*1.04);MET.tempo=R.tempo}}}
+    upd()},onDone:finishPrac});
+  $('go').textContent='연습 끝내기';$('go').onclick=()=>{if(RUN&&RUN.kind==='prac')finishPrac();else if(RUN)abort();else $('go').onclick=null};}
+function finishPrac(){engStop();MET.stop();const R=RUN;if(!R)return;RUN=null;clearInterval(R.ui);$('stage').classList.remove('on');$('go').onclick=goDefault;
+  const secs=Math.round((Date.now()-R.t)/1000),n=E.ev.length;
+  if(n<16){toast('너무 짧아서 기록하지 않았습니다.');show('prac');return}
+  const row=[R.m.ts,R.m.dev,R.hand==='R'?'오른손':'왼손',R.start,R.best??'',R.tempo,secs,n,R.unstable,R.m.note];
+  send({kind:'practice',row,raw:{hand:R.hand,ev:E.ev.map(e=>[e.t,e.p,e.u,e.ok?1:0,e.hold])}});
+  $('readout').innerHTML=`<h2>연습 기록</h2><div class="figs"><div class="fig1"><b>${R.best??'–'}</b><span>최고 안정 템포 (32타 이상 고르게 친 속도)</span></div><div class="fig1"><b>${R.unstable}</b><span>흔들림 횟수</span></div><div class="fig1"><b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b><span>연습 시간</span></div><div class="fig1"><b>${n}</b><span>총 타수</span></div></div><p class="note">다음 연습은 최고 안정 템포보다 조금 낮은 속도에서 시작하면 좋습니다.</p>`;
+  show('prac')}
+const goDefault=$('go').onclick;
+
+// 문장
+function runSent(){const set=val('set'),tg=units(PASS[set]);RUN={kind:'sent',set,m:meta()};begin();drawTarget(tg,[]);
+  $('live').textContent='첫 키를 누르는 순간부터 잽니다.';
+  engStart(tg,{strict:true,onKey:(ev,cur)=>{drawTarget(tg,cur);$('live').textContent=`${cur.length} / ${tg.length} 타 · 오타 ${E.ev.filter(e=>!e.ok).length}`},onDone:()=>finishSent(tg)})}
+function finishSent(tg){engStop();const R=RUN;RUN=null;$('stage').classList.remove('on');const ev=E.ev,cl=clean(ev,tg);
+  const F={};F8.concat('T').forEach(f=>F[f]={d:[],e:0,h:[]});cl.forEach(c=>{F[c.f].d.push(c.d);if(c.hold!=null&&c.hold<1000)F[c.f].h.push(c.hold)});ev.filter(e=>!e.ok).forEach(e=>{const t=tg[e.p];if(t)F[FING[t.code]].e++});
+  const ok=ev.filter(e=>e.ok).length,dur=ev.length?ev[ev.length-1].t-ev[0].t:0,km={};cl.forEach(c=>(km[c.code]=km[c.code]||[]).push(c.d));for(const c in km){if(km[c].length>=2)km[c]=mean(km[c]);else delete km[c]}
+  const m=f=>mean(F[f].d);
+  const r={...R.m,set:R.set,kpm:dur?tg.length/(dur/60000):null,acc:ev.length?ok/ev.length*100:null,cv:cv(cl.map(c=>c.d)),r4:ratio(m('R4'),m('L4')),r3:ratio(m('R3'),m('L3')),bs:E.bs,F};
+  const row=[r.ts,r.dev,r.cond,r.temp,r.note,r.set,f1(r.kpm),f1(r.acc,1),f1(r.cv,1),f1(r.r4,3),f1(r.r3,3),r.bs,...F8.map(f=>f1(m(f),1)),...F8.map(f=>F[f].e),...F8.map(f=>f1(mean(F[f].h),1))].map(v=>v==='–'?'':v);
+  send({kind:'sentence',row,raw:{set:R.set,ev:ev.map(e=>[e.t,e.p,e.u,e.ok?1:0,e.hold])}});
+  show('sent');heat(km);
+  $('readout').innerHTML=`<h2>문장 측정 결과 <span class="note">${esc(r.ts.slice(5,16))} · 문단 ${esc(r.set)}</span></h2>
+  <div class="figs"><div class="fig1 ${r.r4>1.15?'hot':''}"><b>${f1(r.r4,2)}</b><span>오른손 약지 지연비</span></div><div class="fig1 ${r.r3>1.15?'hot':''}"><b>${f1(r.r3,2)}</b><span>오른손 중지 지연비</span></div>
+  <div class="fig1"><b>${f1(r.kpm)}</b><span>타수 (타/분)</span></div><div class="fig1"><b>${f1(r.acc,1)}%</b><span>정확도 · 지운 횟수 ${r.bs}</span></div></div>
+  ${bars([['소지','L5','R5'],['약지','L4','R4'],['중지','L3','R3'],['검지','L2','R2']],f=>m(f),v=>f1(v)+'ms')}
+  <p class="note">막대는 그 손가락이 키를 누르기까지 걸린 평균 시간입니다. 지연비가 1보다 클수록 오른손이 왼손보다 느립니다. 오타는 오른손 약지 ${F.R4.e}회, 중지 ${F.R3.e}회입니다.</p>`}
+
+// ---------- 시트로 보내기 ----------
+async function post(p){const res=await fetch(S.url,{method:'POST',body:JSON.stringify(p)});const j=await res.json();if(!j.ok)throw new Error(j.error||'fail');return j}
+async function send(p){const q=store.get('queue',[]);q.push(p);store.set('queue',q);await flush(true)}
+async function flush(loud){let q=store.get('queue',[]);if(!q.length)return;
+  if(!S.url){if(loud)toast('시트 주소가 없어 이 기기에 보관했습니다. 설정에서 주소를 넣어 주세요.');return}
+  const left=[];for(const p of q){try{await post(p)}catch(e){left.push(p)}}store.set('queue',left);
+  if(loud)toast(left.length?`시트에 보내지 못해 ${left.length}건을 보관했습니다.`:'시트에 기록했습니다.')}
+
+// ---------- 기록 ----------
+async function loadHist(){let d=store.get('hist',null);if(d)drawHist(d);
+  if(!S.url){$('hstat').textContent='설정에서 시트 주소를 넣으면 기록이 나타납니다.';return}
+  $('hstat').textContent='불러오는 중';await flush(false);
+  try{const j=await (await fetch(S.url)).json();d=j.data;store.set('hist',d);drawHist(d);$('hstat').textContent=''}catch(e){$('hstat').textContent='시트를 불러오지 못했습니다.'}}
+$('reload').onclick=loadHist;
+function drawHist(d){const day=t=>{const x=new Date(t);return isNaN(x)?String(t).slice(5,10):`${x.getMonth()+1}.${x.getDate()}`};
+  const sc=(d.scale||[]),se=(d.sentence||[]),pr=(d.practice||[]);
+  line($('c1'),sc.map(r=>({y:num(r[8]),l:day(r[0])})),{base:1,dec:2});
+  line($('c2'),se.map(r=>({y:num(r[9]),l:day(r[0])})),{base:1,dec:2});
+  line($('c3'),pr.map(r=>({y:num(r[4]),l:day(r[0])})),{col:'blue'});
+  $('tb1').innerHTML=sc.length?sc.slice(-15).reverse().map(r=>`<tr><td>${esc(fmt(r[0]))}</td><td>${esc(r[2])}${r[4]?' · '+esc(r[4]):''}</td><td class="num">${esc(r[5])}</td><td class="num">${esc(r[6])}</td><td class="num">${esc(r[7])}</td><td class="num">${esc(r[8])}</td><td class="num">${esc(r[17])}</td><td class="num">${esc(r[18])}</td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mute)">아직 기록이 없습니다.</td></tr>'}
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const fmt=t=>{const x=new Date(t);if(isNaN(x))return String(t);const z=n=>String(n).padStart(2,'0');return `${x.getMonth()+1}.${x.getDate()} ${z(x.getHours())}:${z(x.getMinutes())}`};
+function line(box,pts,o){pts=pts.filter(p=>p.y!=null);const draw=()=>{const W=box.clientWidth,H=box.clientHeight;
+  if(pts.length<2){box.innerHTML='<div class="empty">측정이 두 번 이상 쌓이면 그래프가 나타납니다.</div>';return}
+  const ml=40,mr=12,mt=10,mb=22,ys=pts.map(p=>p.y);let lo=Math.min(...ys,o.base??Infinity),hi=Math.max(...ys,o.base??-Infinity);const pad=(hi-lo)*.15||1;lo-=pad;hi+=pad;
+  const X=i=>ml+(W-ml-mr)*i/(pts.length-1),Y=v=>mt+(H-mt-mb)*(1-(v-lo)/(hi-lo)),c=`var(--${o.col||'org'})`,tk=[lo+pad,(lo+hi)/2,hi-pad];
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${tk.map(v=>`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${o.dec?v.toFixed(o.dec):Math.round(v)}</text>`).join('')}
+  ${o.base!=null?`<line x1="${ml}" x2="${W-mr}" y1="${Y(o.base)}" y2="${Y(o.base)}" stroke="var(--blue)" stroke-dasharray="4 4"/>`:''}
+  <polyline points="${pts.map((p,i)=>`${X(i)},${Y(p.y)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.y)}" r="3.5" fill="${c}"/>`).join('')}
+  ${pts.map((p,i)=>i%Math.ceil(pts.length/6)===0?`<text x="${X(i)}" y="${H-5}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(p.l)}</text>`:'').join('')}</svg>`};
+  if(box._ro)box._ro.disconnect();draw();box._ro=new ResizeObserver(draw);box._ro.observe(box)}
+
+// ---------- 설정 ----------
+function fillSet(){$('s-url').value=S.url;$('s-tempo').value=S.tempo;document.querySelectorAll('input[name=dev]').forEach(r=>r.checked=r.value===S.dev);$('s-q').textContent=store.get('queue',[]).length}
+$('s-save').onclick=async()=>{S.url=$('s-url').value.trim();S.tempo=Math.max(60,Math.min(600,+$('s-tempo').value||240));S.dev=val('dev');
+  store.set('url',S.url);store.set('tempo',S.tempo);store.set('dev',S.dev);
+  if(!/^https:\/\/script\.google\.com\//.test(S.url)){$('s-stat').textContent='저장했습니다. 주소가 script.google.com으로 시작하는지 확인해 주세요.';return}
+  $('s-stat').textContent='연결 확인 중';
+  try{const j=await (await fetch(S.url)).json();$('s-stat').textContent=j.ok?'연결되었습니다.':'응답이 이상합니다.';await flush(true);fillSet()}catch(e){$('s-stat').textContent='연결하지 못했습니다. 배포 설정에서 액세스 권한을 "모든 사용자"로 했는지 확인해 주세요.'}};
+
+show('scale');flush(false);
+}
+</script>
+</body>
+</html>
