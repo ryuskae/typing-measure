@@ -224,17 +224,17 @@ function heat(km){plain();const v=Object.values(km);if(!v.length)return;const lo
 legend();
 
 // ---------- 메트로놈 ----------
-const MET={ctx:null,on:false,tempo:120,next:0,timer:null,beats:0,
-  start(t){this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)();this.ctx.resume();this.tempo=t;this.on=true;this.beats=0;this.next=this.ctx.currentTime+.15;clearInterval(this.timer);this.timer=setInterval(()=>this.tick(),25)},
+const MET={ctx:null,on:false,tempo:120,next:0,timer:null,beats:0,run:0,
+  start(t){this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)();this.ctx.resume();this.tempo=t;this.on=true;this.beats=0;this.run++;this.next=this.ctx.currentTime+.15;clearInterval(this.timer);this.timer=setInterval(()=>this.tick(),25)},
   tick(){if(!this.on)return;while(this.next<this.ctx.currentTime+.12){const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.frequency.value=this.beats%4===0?1500:1000;g.gain.setValueAtTime(.0001,this.next);g.gain.exponentialRampToValueAtTime(.4,this.next+.002);g.gain.exponentialRampToValueAtTime(.0001,this.next+.04);o.connect(g).connect(this.ctx.destination);o.start(this.next);o.stop(this.next+.05);
-    const when=(this.next-this.ctx.currentTime)*1000,i=this.beats;setTimeout(()=>{const b=$('beat');if(b){b.classList.add('on');setTimeout(()=>b.classList.remove('on'),80)}if(this.onBeat)this.onBeat(i)},Math.max(0,when));this.beats++;this.next+=60/this.tempo}},
-  stop(){this.on=false;clearInterval(this.timer)}};
+    const when=(this.next-this.ctx.currentTime)*1000,i=this.beats,run=this.run;setTimeout(()=>{if(run!==this.run||!this.on)return;const b=$('beat');if(b){b.classList.add('on');setTimeout(()=>b.classList.remove('on'),80)}if(this.onBeat)this.onBeat(i)},Math.max(0,when));this.beats++;this.next+=60/this.tempo}},
+  stop(){this.on=false;this.run++;clearInterval(this.timer)}};
 
 function beep(f){try{MET.ctx=MET.ctx||new (window.AudioContext||window.webkitAudioContext)();const c=MET.ctx,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.2)}catch(e){}}
-// 시작 전과 손을 바꿀 때: 메트로놈을 측정 템포로 먼저 울리며 약 3초 예비 박을 셈 (그동안 입력은 기록하지 않음)
+// 시작 전과 손을 바꿀 때: 메트로놈을 측정 템포로 먼저 울리며 4마디를 4, 3, 2, 1로 셈 (한 숫자에 네 박, 그동안 키 입력은 막음)
 function countIn(label,tempo,then){const cd=$('cd'),seq=$('seq');seq.hidden=true;cd.hidden=false;
-  const N=Math.max(8,Math.ceil(tempo/20/4)*4),bm=60000/tempo;cd.innerHTML=`준비<small>${label}</small>`;
-  MET.onBeat=i=>{if(!RUN){MET.onBeat=null;return}const left=N-i;if(left<=4&&left>=1)cd.innerHTML=`${left}<small>${label}</small>`;
+  const N=16,bm=60000/tempo;cd.innerHTML=`4<small>${label}</small>`;
+  MET.onBeat=i=>{if(!RUN){MET.onBeat=null;return}cd.innerHTML=`${4-Math.floor(i/4)}<small>${label}</small>`;
     if(i>=N-1){MET.onBeat=null;RUN.cdT=setTimeout(()=>{if(!RUN)return;cd.hidden=true;seq.hidden=false;then()},bm/2)}};
   MET.start(tempo)}
 function prep(){inp.value='';inp.disabled=false;inp.focus()}
@@ -246,10 +246,14 @@ function engStart(target,o){if(!o.keep){inp.value=''}
   Object.assign(E,{on:true,target,cyc:o.cyc||null,ph:0,hist:[],del:false,loose:!!o.loose,strict:!!o.strict,base:D(inp.value,!!o.loose).length,prev:[],ev:[],kd:[],downs:{},bs:0,keySig:false,onKey:o.onKey,onDone:o.onDone,t0:performance.now()});
   inp.disabled=false;inp.focus()}
 function engStop(){E.on=false;inp.disabled=true;inp.blur()}
-inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();return}if(!E.on)return;
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'||(RUN&&!E.on)){e.preventDefault();return}if(!E.on)return;
   if(e.code&&FING[e.code]&&!e.repeat){const r={t:performance.now(),code:e.code,ev:null,used:false};E.kd.push(r);E.downs[e.code]=r;E.keySig=true}});
 inp.addEventListener('keyup',e=>{const r=E.downs[e.code];if(r){const h=performance.now()-r.t;r.hold=h;if(r.ev)r.ev.hold=h;delete E.downs[e.code]}});
 inp.addEventListener('paste',e=>e.preventDefault());
+inp.addEventListener('beforeinput',e=>{if(RUN&&!E.on)e.preventDefault()});
+inp.addEventListener('blur',()=>{if(RUN)setTimeout(()=>{if(RUN&&document.activeElement!==inp)inp.focus()},0)});
+document.addEventListener('keydown',e=>{if(RUN&&e.target!==inp){e.preventDefault();inp.focus()}},true);
+$('stage').addEventListener('pointerup',e=>{if(RUN&&!e.target.closest('button'))inp.focus()});
 inp.addEventListener('input',()=>{if(!E.on)return;const now=performance.now();
   const cur=D(inp.value,E.loose).slice(E.base);let k=0;const P=E.prev;while(k<P.length&&k<cur.length&&P[k]===cur[k])k++;
   if(P.length>k){E.bs+=P.length-k;E.del=true;if(E.cyc){E.ph=Math.max(0,E.ph-(P.length-k));E.hist.splice(-(P.length-k))}}
@@ -279,7 +283,7 @@ function clean(ev,target){const first={},bad=new Set();ev.forEach(e=>{if(e.ok&&f
 let VIEW='scale',RUN=null;
 const val=n=>(document.querySelector(`input[name=${n}]:checked`)||{}).value;
 const S={url:store.get('url',''),tempo:store.get('tempo',240),dev:store.get('dev','블루투스 키보드')};
-const HOW={scale:'오른손 ㅓㅏㅣㅏ(검지·중지·약지·중지)와 왼손 ㄹㅇㄴㅇ을 24타씩 번갈아 네 번 칩니다. 매번 메트로놈이 측정 템포로 약 3초 먼저 울리며 마지막 네 박을 4, 3, 2, 1로 세고, 그다음 박부터 치면 됩니다. 틀려도 멈추거나 지우지 말고 박자를 이어 가세요. 연습하기 전에 측정해야 연습 직후의 변화가 섞이지 않습니다.',
+const HOW={scale:'오른손 ㅓㅏㅣㅏ(검지·중지·약지·중지)와 왼손 ㄹㅇㄴㅇ을 24타씩 번갈아 네 번 칩니다. 매번 메트로놈이 먼저 4마디를 울리는 동안 화면이 4, 3, 2, 1로 세고(숫자 하나에 네 박), 그다음 박부터 치면 됩니다. 세는 동안에는 키를 눌러도 입력되지 않습니다. 틀려도 멈추거나 지우지 말고 박자를 이어 가세요. 연습하기 전에 측정해야 연습 직후의 변화가 섞이지 않습니다.',
 prac:'정한 템포에서 같은 패턴을 반복합니다. 자동 속도 조절을 켜면 고르게 치는 동안 템포가 조금씩 오르고, 간격이 흐트러지거나 틀리면 10% 내려갑니다. 증상이 나오지 않는 속도를 유지하는 것이 목적입니다.',
 sent:'문단을 그대로 칩니다. 틀린 글자는 지우고 고쳐야 다음으로 넘어갈 수 있습니다. 매일 같은 문단을 비슷한 시간대에 치면 비교가 정확해집니다.'};
 function show(v){VIEW=v;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
