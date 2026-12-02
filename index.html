@@ -147,12 +147,12 @@ th{color:var(--mute);font-weight:500}
   <section id="v-hist" hidden>
     <div class="bar"><h2 style="margin:0">날짜별 기록</h2><button class="btn ghost" id="reload" type="button">시트에서 다시 불러오기</button><span class="live" id="hstat"></span></div>
     <div class="charts">
-      <div><p class="note" style="margin:0 0 4px">스케일 간격SD비 (오른손/왼손, 1.0 = 같음)</p><div class="chart" id="c1"></div></div>
+      <div><p class="note" style="margin:0 0 4px">약지 누름비 (오른손/왼손, 1.0 = 같음)</p><div class="chart" id="c1"></div></div>
       <div><p class="note" style="margin:0 0 4px">문장 오른손 약지 지연비</p><div class="chart" id="c2"></div></div>
       <div><p class="note" style="margin:0 0 4px">연습 최고 안정 템포 (타/분)</p><div class="chart" id="c3"></div></div>
     </div>
-    <h2>최근 스케일 측정</h2>
-    <div class="scroll"><table><thead><tr><th>측정시각</th><th>조건</th><th>템포</th><th>오른손 SD</th><th>왼손 SD</th><th>SD비</th><th>오른손 오타</th><th>왼손 오타</th></tr></thead><tbody id="tb1"></tbody></table></div>
+    <h2>최근 스케일 측정</h2><p class="note" style="margin:-4px 0 8px">약지 늘어짐과 오타는 오른손 / 왼손 순서입니다.</p>
+    <div class="scroll"><table><thead><tr><th>측정시각</th><th>조건</th><th>템포</th><th>약지 누름비</th><th>약지 늘어짐</th><th>오타</th><th>간격SD비</th></tr></thead><tbody id="tb1"></tbody></table></div>
   </section>
 
   <section id="v-set" hidden>
@@ -243,7 +243,7 @@ function prep(){inp.value='';inp.disabled=false;inp.focus()}
 const E={on:false,base:0,cyc:null,ph:0,del:false,target:[],loose:false,strict:false,prev:[],ev:[],kd:[],downs:{},bs:0,keySig:false,onKey:null,onDone:null,t0:0};
 const inp=$('inp');
 function engStart(target,o){if(!o.keep){inp.value=''}
-  Object.assign(E,{on:true,target,cyc:o.cyc||null,ph:0,hist:[],del:false,loose:!!o.loose,strict:!!o.strict,base:D(inp.value,!!o.loose).length,prev:[],ev:[],kd:[],downs:{},bs:0,keySig:false,onKey:o.onKey,onDone:o.onDone,t0:performance.now()});
+  Object.assign(E,{on:true,target,cyc:o.cyc||null,ph:0,hist:[],cnt:0,del:false,loose:!!o.loose,strict:!!o.strict,base:D(inp.value,!!o.loose).length,prev:[],ev:[],kd:[],downs:{},bs:0,keySig:false,onKey:o.onKey,onDone:o.onDone,t0:performance.now()});
   inp.disabled=false;inp.focus()}
 function engStop(){E.on=false;inp.disabled=true;inp.blur()}
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'||(RUN&&!E.on)){e.preventDefault();return}if(!E.on)return;
@@ -261,6 +261,10 @@ inp.addEventListener('input',()=>{if(!E.on)return;const now=performance.now();
     let kd=null;for(let i=E.kd.length-1;i>=0;i--){const r=E.kd[i];if(now-r.t>250)break;if(!r.used){kd=r}}
     if(kd){kd.used=true}
     let x,ok;
+    // 키를 새로 누른 신호 없이, 같은 키가 아직 눌려 있는 채로 글자가 하나 더 들어오면 키 반복(손가락이 키에서 안 떨어짐)
+    const held=!kd&&E.downs[JK[cur[p]]];
+    if(held){const ev={t:Math.round(now-E.t0),p,u:cur[p],ok:false,rep:true,x:JK[cur[p]]||'',del:false,code:JK[cur[p]]||'',hold:null};E.ev.push(ev);E.onKey&&E.onKey(ev,cur);continue}
+    E.cnt++;
     if(E.cyc){const c=E.cyc,n=c.length;x=c[E.ph%n];ok=cur[p]===x;E.ph++;E.hist.push(cur[p]);
       // 마지막 세 키가 패턴의 한 자리와만 맞으면 그 자리로 다시 맞춤 (빠뜨리거나 더 친 키가 있어도 박자 위치를 되찾음)
       const h=E.hist.slice(-3);if(h.length===3){const m=[];for(let f=0;f<n;f++)if(h.every((u,i)=>u===c[(f+i)%n]))m.push(f);if(m.length===1)E.ph=E.ph-E.ph%n+(m[0]+3)%n}}
@@ -268,12 +272,12 @@ inp.addEventListener('input',()=>{if(!E.on)return;const now=performance.now();
     const ev={t:Math.round((kd?kd.t:now)-E.t0),p,u:cur[p],ok,x:JK[x]||'',del:E.del,code:kd?kd.code:(JK[cur[p]]||''),hold:kd&&kd.hold!=null?Math.round(kd.hold):null};E.del=false;
     if(kd)kd.ev=ev;E.ev.push(ev);E.onKey&&E.onKey(ev,cur)}
   E.prev=cur;inp.scrollTop=inp.scrollHeight;
-  const done=E.strict?cur.length===E.target.length&&cur.every((u,i)=>u===E.target[i].j):cur.length>=E.target.length;
+  const done=E.strict?cur.length===E.target.length&&cur.every((u,i)=>u===E.target[i].j):E.cyc?E.cnt>=E.target.length:cur.length>=E.target.length;
   if(done){E.on=false;setTimeout(()=>E.onDone&&E.onDone(),50)}
   else if(k===cur.length&&E.onKey)E.onKey(null,cur)});
 
 // 스케일: 연달아 맞게 친 두 키 사이 간격 (사이에 지우기나 오타가 없을 때)
-function cleanSeq(ev){const out=[];for(let i=1;i<ev.length;i++){const a=ev[i-1],b=ev[i];if(a.ok&&b.ok&&!b.del){const d=b.t-a.t;if(d>30&&d<2000)out.push({d,f:FING[b.x],code:b.x,hold:b.hold})}}return out}
+function cleanSeq(ev){ev=ev.filter(e=>!e.rep);const out=[];for(let i=1;i<ev.length;i++){const a=ev[i-1],b=ev[i];if(a.ok&&b.ok&&!b.del){const d=b.t-a.t;if(d>30&&d<2000)out.push({d,f:FING[b.x],code:b.x,hold:b.hold})}}return out}
 // 문장: 이벤트 열에서 깨끗한 간격만 뽑기: 같은 위치를 처음 맞게 친 시각끼리, 사이에 오타가 없을 때
 function clean(ev,target){const first={},bad=new Set();ev.forEach(e=>{if(e.ok&&first[e.p]==null)first[e.p]=e;if(!e.ok)bad.add(e.p)});
   const out=[];for(let p=1;p<target.length;p++){const a=first[p-1],b=first[p];if(a&&b&&!bad.has(p)&&!bad.has(p-1)&&b.t>a.t){const d=b.t-a.t;if(d>30&&d<2000)out.push({p,d,f:FING[target[p].code],code:target[p].code,hold:b.hold})}}
@@ -321,25 +325,26 @@ function scaleCount(){const h=SCALE_TRIALS[RUN.trial];drawSeq(h,0);$('live').inn
 function nextTrial(){const R=RUN,hand=SCALE_TRIALS[R.trial],pat=[...PAT[hand]];const tg=Array.from({length:SCALE_LEN},(_,i)=>({j:pat[i%4],code:JK[pat[i%4]]}));
   const lv=n=>{$('live').innerHTML=`<span class="beat" id="beat"></span>${S.tempo} 타/분 · ${R.trial+1}/4회 · <b>${hand==='R'?'오른손':'왼손'}</b> · 남은 <b class="num" style="color:${n<=4?'var(--org)':'inherit'}">${n}</b>타`};lv(SCALE_LEN);
   drawSeq(hand,0);
-  engStart(tg,{loose:true,cyc:pat,keep:true,onKey:(ev,cur)=>{drawSeq(hand,E.ph);lv(Math.max(0,SCALE_LEN-cur.length))},onDone:()=>{MET.stop();R.res.push({hand,tg,ev:E.ev.slice(),keySig:E.keySig});R.trial++;
+  engStart(tg,{loose:true,cyc:pat,keep:true,onKey:(ev,cur)=>{drawSeq(hand,E.ph);lv(Math.max(0,SCALE_LEN-E.cnt))},onDone:()=>{MET.stop();R.res.push({hand,tg,ev:E.ev.slice(),keySig:E.keySig});R.trial++;
     if(R.trial<SCALE_TRIALS.length)scaleCount();else finishScale()}})}
 function finishScale(){engStop();MET.stop();const R=RUN;RUN=null;$('stage').classList.remove('on');
-  const by={R:[],L:[]},holds={R:[],L:[]},err={R:0,L:0},gap={R:0,L:0},ff={},hf={},beat=60000/S.tempo;
-  R.res.forEach(t=>{cleanSeq(t.ev).forEach(c=>{if(c.d>beat*2){gap[t.hand]++;return}by[t.hand].push(c.d);(ff[c.f]=ff[c.f]||[]).push(c.d);if(c.hold!=null&&c.hold<1000)holds[t.hand].push(c.hold)});err[t.hand]+=t.ev.filter(e=>!e.ok).length;t.ev.forEach(e=>{if(e.ok&&e.hold!=null&&e.hold<1000)(hf[FING[e.x]]=hf[FING[e.x]]||[]).push(e.hold)})});
+  const by={R:[],L:[]},holds={R:[],L:[]},err={R:0,L:0},gap={R:0,L:0},rep={R:0,L:0},ff={},hf={},beat=60000/S.tempo;
+  R.res.forEach(t=>{cleanSeq(t.ev).forEach(c=>{if(c.d>beat*2){gap[t.hand]++;return}by[t.hand].push(c.d);(ff[c.f]=ff[c.f]||[]).push(c.d);if(c.hold!=null&&c.hold<1000)holds[t.hand].push(c.hold)});err[t.hand]+=t.ev.filter(e=>!e.ok&&!e.rep).length;rep[t.hand]+=t.ev.filter(e=>e.rep).length;t.ev.forEach(e=>{if(e.ok&&e.hold!=null&&e.hold<1000)(hf[FING[e.x]]=hf[FING[e.x]]||[]).push(e.hold)})});
   const r={...R.m,kind:'scale',tempo:S.tempo,sdR:sd(by.R),sdL:sd(by.L),cvR:cv(by.R),cvL:cv(by.L),mR:mean(by.R),mL:mean(by.L),hR:mean(holds.R),hL:mean(holds.L),hsR:sd(holds.R),hsL:sd(holds.L),eR:err.R,eL:err.L,gR:gap.R,gL:gap.L,hf:Object.fromEntries(['R2','R3','R4','L2','L3','L4'].map(f=>[f,mean(hf[f]||[])])),ff:Object.fromEntries(['R2','R3','R4','L2','L3','L4'].map(f=>[f,sd(ff[f]||[])]))};
-  r.sdRatio=ratio(r.sdR,r.sdL);
-  const row=[r.ts,r.dev,r.cond,r.temp,r.note,r.tempo,f1(r.sdR,1),f1(r.sdL,1),f1(r.sdRatio,3),f1(r.cvR,1),f1(r.cvL,1),f1(r.mR,1),f1(r.mL,1),f1(r.hR,1),f1(r.hL,1),f1(r.hsR,1),f1(r.hsL,1),r.eR,r.eL,...['R2','R3','R4','L2','L3','L4'].map(f=>f1(r.ff[f],1)),r.gR,r.gL,...['R2','R3','R4','L2','L3','L4'].map(f=>f1(r.hf[f],1))].map(v=>v==='–'?'':v);
-  send({kind:'scale',row,raw:R.res.map(t=>({hand:t.hand,ev:t.ev.map(e=>[e.t,e.p,e.u,e.ok?1:0,e.hold])}))});
+  r.sdRatio=ratio(r.sdR,r.sdL);r.ringRatio=ratio(r.hf.R4,r.hf.L4);r.rR=rep.R;r.rL=rep.L;
+  const row=[r.ts,r.dev,r.cond,r.temp,r.note,r.tempo,f1(r.sdR,1),f1(r.sdL,1),f1(r.sdRatio,3),f1(r.cvR,1),f1(r.cvL,1),f1(r.mR,1),f1(r.mL,1),f1(r.hR,1),f1(r.hL,1),f1(r.hsR,1),f1(r.hsL,1),r.eR,r.eL,...['R2','R3','R4','L2','L3','L4'].map(f=>f1(r.ff[f],1)),r.gR,r.gL,...['R2','R3','R4','L2','L3','L4'].map(f=>f1(r.hf[f],1)),f1(r.ringRatio,3),r.rR,r.rL].map(v=>v==='–'?'':v);
+  send({kind:'scale',row,raw:R.res.map(t=>({hand:t.hand,ev:t.ev.map(e=>[e.t,e.p,e.u,e.rep?2:e.ok?1:0,e.hold])}))});
   readScale(r);show('scale')}
-function readScale(r){const hot=r.sdRatio>1.2;
-  $('readout').innerHTML=`<h2>스케일 측정 결과 <span class="note">${esc(r.ts.slice(5,16))} · ${esc(r.cond)}</span></h2>
-  <div class="figs"><div class="fig1 ${hot?'hot':''}"><b>${f1(r.sdRatio,2)}</b><span>간격SD비 (오른손/왼손)</span></div><div class="fig1"><b>${f1(r.tempo)}</b><span>템포 (타/분)</span></div>
-  <div class="fig1"><b>${f1(r.sdR,1)}<small style="font-size:16px"> ms</small></b><span>오른손 간격SD · 오타 ${r.eR} · 끊김 ${r.gR}</span></div><div class="fig1"><b>${f1(r.sdL,1)}<small style="font-size:16px"> ms</small></b><span>왼손 간격SD · 오타 ${r.eL} · 끊김 ${r.gL}</span></div></div>
-  ${bars([['검지','L2','R2'],['중지','L3','R3'],['약지','L4','R4']],f=>r.ff[f],v=>f1(v,1)+'ms')}
-  <p class="note">위 막대는 그 손가락으로 넘어가는 간격의 표준편차이고, 길수록 박자가 고르지 않다는 뜻입니다. 두 박 넘게 끊긴 간격은 계산에서 빼고 끊김으로 따로 셉니다.</p>
-  <h2 style="margin-top:16px;font-size:16px">키를 누르고 있던 시간</h2>
+function readScale(r){
+  $('readout').innerHTML=`<h2>스케일 측정 결과 <span class="note">${esc(r.ts.slice(5,16))} · ${esc(r.cond)} · ${f1(r.tempo)} 타/분</span></h2>
+  <div class="figs"><div class="fig1 ${r.ringRatio>1.3?'hot':''}"><b>${f1(r.ringRatio,2)}</b><span>약지 누름비 (오른손/왼손, 1.0 = 같음)</span></div><div class="fig1 ${r.rR>r.rL?'hot':''}"><b>${r.rR}<small style="font-size:16px"> / ${r.rL}</small></b><span>약지 늘어짐 (오른손 / 왼손)</span></div>
+  <div class="fig1"><b>${r.eR}<small style="font-size:16px"> / ${r.eL}</small></b><span>오타 (오른손 / 왼손)</span></div><div class="fig1"><b>${f1(r.sdRatio,2)}</b><span>간격SD비 · 끊김 ${r.gR} / ${r.gL}</span></div></div>
+  <h2 style="font-size:16px">키를 누르고 있던 시간</h2>
   ${r.hR==null?'<p class="note">화면 키보드에서는 잴 수 없습니다.</p>':bars([['검지','L2','R2'],['중지','L3','R3'],['약지','L4','R4']],f=>r.hf[f],v=>f1(v)+'ms')}
-  <p class="note">손가락이 키에서 늦게 떨어질수록 길어집니다. 이 시간이 길면 다음 손가락이 늦게 들어가서, 그 늦음이 다음 손가락의 간격 흔들림으로 잡힙니다.</p>`}
+  <p class="note">손가락이 키에서 늦게 떨어질수록 길어집니다. 약지 늘어짐은 키를 너무 오래 눌러 키 반복으로 글자가 한 번 더 들어간 횟수이고, 오타로는 세지 않습니다.</p>
+  <h2 style="margin-top:16px;font-size:16px">손가락으로 넘어가는 간격의 흔들림</h2>
+  ${bars([['검지','L2','R2'],['중지','L3','R3'],['약지','L4','R4']],f=>r.ff[f],v=>f1(v,1)+'ms')}
+  <p class="note">그 손가락으로 넘어가는 간격의 표준편차입니다. 앞 손가락이 늦게 떨어지면 그 늦음이 다음 손가락 몫으로 잡힙니다. 두 박 넘게 끊긴 간격은 빼고 끊김으로 셉니다.</p>`}
 function bars(list,get,lab){const mx=Math.max(...list.flatMap(([, l,rr])=>[get(l)||0,get(rr)||0]),1);const w=v=>v?Math.max(4,v/mx*55):0;
   return `<div class="fly"><span class="h">손가락</span><span class="h" style="text-align:right">왼손</span><span class="h">오른손</span>${list.map(([n,l,rr])=>`<span>${n}</span><div class="l"><em class="num">${get(l)==null?'–':lab(get(l))}</em><i style="width:${w(get(l))}%"></i></div><div class="r"><i style="width:${w(get(rr))}%"></i><em class="num">${get(rr)==null?'–':lab(get(rr))}</em></div>`).join('')}</div>`}
 
@@ -370,7 +375,7 @@ function runSent(){const set=val('set'),tg=units(PASS[set]);RUN={kind:'sent',set
   $('live').textContent='첫 키를 누르는 순간부터 잽니다.';
   engStart(tg,{strict:true,onKey:(ev,cur)=>{drawTarget(tg,cur);$('live').textContent=`${cur.length} / ${tg.length} 타 · 오타 ${E.ev.filter(e=>!e.ok).length}`},onDone:()=>finishSent(tg)})}
 function finishSent(tg){engStop();const R=RUN;RUN=null;$('stage').classList.remove('on');const ev=E.ev,cl=clean(ev,tg);
-  const F={};F8.concat('T').forEach(f=>F[f]={d:[],e:0,h:[]});cl.forEach(c=>{F[c.f].d.push(c.d);if(c.hold!=null&&c.hold<1000)F[c.f].h.push(c.hold)});ev.filter(e=>!e.ok).forEach(e=>{const t=tg[e.p];if(t)F[FING[t.code]].e++});
+  const F={};F8.concat('T').forEach(f=>F[f]={d:[],e:0,h:[]});cl.forEach(c=>{F[c.f].d.push(c.d);if(c.hold!=null&&c.hold<1000)F[c.f].h.push(c.hold)});ev.filter(e=>!e.ok&&!e.rep).forEach(e=>{const t=tg[e.p];if(t)F[FING[t.code]].e++});
   const ok=ev.filter(e=>e.ok).length,dur=ev.length?ev[ev.length-1].t-ev[0].t:0,km={};cl.forEach(c=>(km[c.code]=km[c.code]||[]).push(c.d));for(const c in km){if(km[c].length>=2)km[c]=mean(km[c]);else delete km[c]}
   const m=f=>mean(F[f].d);
   const r={...R.m,set:R.set,kpm:dur?tg.length/(dur/60000):null,acc:ev.length?ok/ev.length*100:null,cv:cv(cl.map(c=>c.d)),r4:ratio(m('R4'),m('L4')),r3:ratio(m('R3'),m('L3')),bs:E.bs,F};
@@ -399,10 +404,10 @@ async function loadHist(){let d=store.get('hist',null);if(d)drawHist(d);
 $('reload').onclick=loadHist;
 function drawHist(d){const day=t=>{const x=new Date(t);return isNaN(x)?String(t).slice(5,10):`${x.getMonth()+1}.${x.getDate()}`};
   const sc=(d.scale||[]),se=(d.sentence||[]),pr=(d.practice||[]);
-  line($('c1'),sc.map(r=>({y:num(r[8]),l:day(r[0])})),{base:1,dec:2});
+  line($('c1'),sc.map(r=>({y:num(r[33]),l:day(r[0])})),{base:1,dec:2});
   line($('c2'),se.map(r=>({y:num(r[9]),l:day(r[0])})),{base:1,dec:2});
   line($('c3'),pr.map(r=>({y:num(r[4]),l:day(r[0])})),{col:'blue'});
-  $('tb1').innerHTML=sc.length?sc.slice(-15).reverse().map(r=>`<tr><td>${esc(fmt(r[0]))}</td><td>${esc(r[2])}${r[4]?' · '+esc(r[4]):''}</td><td class="num">${esc(r[5])}</td><td class="num">${esc(r[6])}</td><td class="num">${esc(r[7])}</td><td class="num">${esc(r[8])}</td><td class="num">${esc(r[17])}</td><td class="num">${esc(r[18])}</td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mute)">아직 기록이 없습니다.</td></tr>'}
+  $('tb1').innerHTML=sc.length?sc.slice(-15).reverse().map(r=>`<tr><td>${esc(fmt(r[0]))}</td><td>${esc(r[2])}${r[4]?' · '+esc(r[4]):''}</td><td class="num">${esc(r[5])}</td><td class="num">${esc(r[33])}</td><td class="num">${esc(r[34])} / ${esc(r[35])}</td><td class="num">${esc(r[17])} / ${esc(r[18])}</td><td class="num">${esc(r[8])}</td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--mute)">아직 기록이 없습니다.</td></tr>'}
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 const fmt=t=>{const x=new Date(t);if(isNaN(x))return String(t);const z=n=>String(n).padStart(2,'0');return `${x.getMonth()+1}.${x.getDate()} ${z(x.getHours())}:${z(x.getMinutes())}`};
 function line(box,pts,o){pts=pts.filter(p=>p.y!=null);const draw=()=>{const W=box.clientWidth,H=box.clientHeight;
